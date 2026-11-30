@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import LedgerLightSwitch from "~/components/LedgerLightSwitch";
 import LedgerWordmark from "~/components/LedgerWordmark";
+import SilkMark from "~/components/SilkMark";
 import MinimalExcerpt from "~/components/MinimalExcerpt";
 import type { ReleaseSummary } from "~/lib/releaseSummary";
 
@@ -197,15 +198,20 @@ export default function MinimalIndex({
                 ["YouTube", "https://www.youtube.com/@maxwell_young"],
                 ["Bandcamp", "https://maxwellyoung.bandcamp.com"],
                 ["X", "https://twitter.com/internetmaxwell"],
-                ["Silk", "https://birds.silk.cx/@maxwell"],
+                ["Silk", "https://maxwell.silk.cx/"],
               ].map(([label, href]) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition hover:text-(--ledger-ink)"
+                  className={`transition hover:text-(--ledger-ink) ${
+                    label === "Silk" ? "inline-flex items-baseline gap-1.5" : ""
+                  }`}
                 >
+                  {label === "Silk" && (
+                    <SilkMark className="size-[0.95em] self-center" />
+                  )}
                   {label}
                 </a>
               ))}

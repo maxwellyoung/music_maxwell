@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SilkMark from "~/components/SilkMark";
 import { InstagramIcon, TwitterIcon, YoutubeIcon } from "~/components/icons/BrandIcons";
 
 const Footer = () => {
@@ -41,6 +42,18 @@ const Footer = () => {
 
             <span className="pointer-events-none absolute -top-8 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">
               YouTube
+            </span>
+          </Link>
+          <Link
+            href="https://maxwell.silk.cx/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group relative text-white/55 transition-colors hover:text-[#ff8eaa] focus:text-[#ff8eaa]"
+            aria-label="Silk"
+          >
+            <SilkMark className="block h-6 w-6" />
+            <span className="pointer-events-none absolute -top-8 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">
+              Silk
             </span>
           </Link>
         </div>
