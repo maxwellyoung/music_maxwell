@@ -89,6 +89,7 @@ export default function RootLayout({
                   "https://www.tiktok.com/@internetmaxwell",
                   "https://maxwellyoung.bandcamp.com",
                   "https://twitter.com/internetmaxwell",
+                  "https://maxwell.silk.cx/",
                 ],
               },
               {
