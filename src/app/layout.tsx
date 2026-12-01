@@ -90,6 +90,7 @@ export default function RootLayout({
                   "https://maxwellyoung.bandcamp.com",
                   "https://twitter.com/internetmaxwell",
                   "https://maxwell.silk.cx/",
+                  "https://dev.maxwellyoung.info",
                 ],
               },
               {

@@ -15,6 +15,20 @@ type Props = { params: Promise<{ slug: string }> };
 
 const year = (date?: string) => date?.match(/\d{4}$/)?.[0] ?? "";
 
+const formatDateline = (date: string) => {
+  const trimmed = date.trim();
+  if (/^\d{4}$/.test(trimmed)) return trimmed;
+  const monthYear = /^([A-Za-z]+)\s+\d{1,2},\s*(\d{4})$/.exec(trimmed);
+  if (monthYear) return `${monthYear[1]} ${monthYear[2]}`;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return trimmed;
+  return parsed.toLocaleDateString("en-NZ", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+};
+
 const streamingEntries = (release: (typeof releases)[number]) =>
   [
     { label: "Spotify", href: release.links.spotify },
@@ -71,12 +85,7 @@ export default async function MinimalReleasePage({ params }: Props) {
         <article className="max-w-2xl">
           {release.releaseDate && (
             <p className="mb-4 font-mono text-xs tracking-tight text-(--ledger-secondary)">
-              Aotearoa,{" "}
-              {new Date(release.releaseDate).toLocaleDateString("en-NZ", {
-                month: "long",
-                year: "numeric",
-              })}
-              .
+              Aotearoa, {formatDateline(release.releaseDate)}.
             </p>
           )}
           <div className="flex items-start justify-between gap-8">
