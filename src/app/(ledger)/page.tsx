@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import MarginCanon from "~/components/MarginCanon";
 import MarginNotes from "~/components/MarginNotes";
 import DesignPrototype from "~/components/DesignPrototype";
 import MinimalIndex from "~/components/MinimalIndex";
@@ -38,6 +39,11 @@ export default async function Home({
       notesSlot={
         <Suspense key="margin-notes" fallback={null}>
           <MarginNotes />
+        </Suspense>
+      }
+      canonSlot={
+        <Suspense key="margin-canon" fallback={null}>
+          <MarginCanon />
         </Suspense>
       }
     />

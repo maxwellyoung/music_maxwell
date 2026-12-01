@@ -5,8 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import LedgerLightSwitch from "~/components/LedgerLightSwitch";
+import {
+  type LedgerExternalPreview,
+  LedgerPreviewProvider,
+} from "~/components/LedgerPreviewContext";
 import LedgerWordmark from "~/components/LedgerWordmark";
-import SilkMark from "~/components/SilkMark";
 import MinimalExcerpt from "~/components/MinimalExcerpt";
 import type { ReleaseSummary } from "~/lib/releaseSummary";
 
@@ -18,23 +21,29 @@ const LedgerSkyTower = dynamic(() => import("~/components/LedgerSkyTower"), {
 const year = (date?: string) => date?.match(/\d{4}$/)?.[0] ?? "";
 
 // The ledger homepage: text-first, artwork only on intent. Marginalia
-// streams in through notesSlot so the index never waits on the database.
+// streams in through slots so the index never waits on the database or feeds.
 export default function MinimalIndex({
+  canonSlot,
   notesSlot,
   releases,
 }: {
   releases: ReleaseSummary[];
   notesSlot?: React.ReactNode;
+  canonSlot?: React.ReactNode;
 }) {
   const [active, setActive] = useState<string | null>(null);
+  const [externalPreview, setExternalPreview] =
+    useState<LedgerExternalPreview | null>(null);
   const activeRelease = releases.find((r) => r.slug === active);
+  const hasPreview = Boolean(activeRelease ?? externalPreview);
   const featured = releases[0];
   const recentReleases = releases.slice(0, 6);
 
   // Hover and keyboard focus reveal artwork; only the play control starts audio.
 
   return (
-    <main className="ledger min-h-svh bg-(--ledger-paper) text-(--ledger-ink)">
+    <LedgerPreviewProvider value={setExternalPreview}>
+      <main className="ledger min-h-svh bg-(--ledger-paper) text-(--ledger-ink)">
       {/* Letterhead: the wordmark alone, two-tone, nothing else. */}
       <header className="px-6 pt-10 sm:px-12 lg:px-20">
         <h1 className="mb-0 leading-none">
@@ -151,6 +160,8 @@ export default function MinimalIndex({
 
         {notesSlot}
 
+        {canonSlot}
+
         {/* Colophon: one hairline, one quiet line. */}
         <footer className="mt-24 max-w-2xl pt-4">
           <div
@@ -165,7 +176,7 @@ export default function MinimalIndex({
                 · ↑↓ browse · esc home ·{" "}
                 <Link
                   href="/index-of-everything"
-                  className="transition hover:text-(--ledger-secondary)"
+                  className="transition hover:text-(--ledger-ink)"
                 >
                   appendix
                 </Link>
@@ -205,13 +216,8 @@ export default function MinimalIndex({
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`transition hover:text-(--ledger-ink) ${
-                    label === "Silk" ? "inline-flex items-baseline gap-1.5" : ""
-                  }`}
+                  className="transition hover:text-(--ledger-ink)"
                 >
-                  {label === "Silk" && (
-                    <SilkMark className="size-[0.95em] self-center" />
-                  )}
                   {label}
                 </a>
               ))}
@@ -222,29 +228,29 @@ export default function MinimalIndex({
       </div>
 
       {/* Right column: the dithered Sky Tower stands fitted below the
-          masthead; a release's artwork fades in over it while its row is
-          held. */}
+          masthead; a release's artwork or marginalia cover fades in over it
+          while its row is held. */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-y-0 right-0 hidden w-[42vw] lg:block"
       >
         <div
           className={`absolute inset-0 transition-opacity [transition-timing-function:var(--ease-out-strong)] ${
-            activeRelease
+            hasPreview
               ? "opacity-0 duration-150"
               : "opacity-100 duration-500"
           }`}
         >
-          <LedgerSkyTower active={!activeRelease} />
+          <LedgerSkyTower active={!hasPreview} />
         </div>
         <div
-          className={`absolute top-1/2 left-1/2 h-[24rem] w-[24rem] max-w-[36vw] -translate-x-1/2 -translate-y-1/2 transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:h-[28rem] xl:w-[28rem] ${
-            activeRelease
+          className={`absolute top-1/2 left-1/2 flex h-[24rem] w-[24rem] max-w-[36vw] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:h-[28rem] xl:w-[28rem] ${
+            hasPreview
               ? "scale-100 opacity-100 duration-250"
               : "scale-[0.985] opacity-0 duration-150"
           }`}
         >
-          {activeRelease && (
+          {activeRelease ? (
             <div
               key={activeRelease.slug}
               className="cover-condense absolute inset-0"
@@ -258,9 +264,24 @@ export default function MinimalIndex({
                 style={{ viewTransitionName: "release-cover" }}
               />
             </div>
-          )}
+          ) : externalPreview ? (
+            <div
+              key={externalPreview.key}
+              className="cover-condense flex max-h-[20rem] max-w-[20rem] items-center justify-center"
+            >
+              <Image
+                src={externalPreview.src}
+                alt=""
+                width={externalPreview.w}
+                height={externalPreview.h}
+                unoptimized
+                className="max-h-[20rem] w-auto max-w-full object-contain"
+              />
+            </div>
+          ) : null}
         </div>
       </div>
-    </main>
+      </main>
+    </LedgerPreviewProvider>
   );
 }
