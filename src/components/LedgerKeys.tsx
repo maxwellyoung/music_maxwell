@@ -45,15 +45,14 @@ export default function LedgerKeys() {
         const rows = Array.from(
           document.querySelectorAll<HTMLAnchorElement>("[data-ledger-row]"),
         ).filter((row) => row.getClientRects().length > 0);
-        if (rows.length === 0) return;
-        event.preventDefault();
         const current = rows.indexOf(
           document.activeElement as HTMLAnchorElement,
         );
-        const next =
-          event.key === "ArrowDown"
-            ? Math.min(current + 1, rows.length - 1)
-            : Math.max(current - 1, 0);
+        const next = current + (event.key === "ArrowDown" ? 1 : -1);
+        // Past either end of the list (or ↑ from outside it) the arrows
+        // scroll the page as usual.
+        if (next < 0 || next >= rows.length) return;
+        event.preventDefault();
         rows[next]?.focus();
         return;
       }

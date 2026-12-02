@@ -26,7 +26,7 @@ export default async function MarginNotes() {
             <li key={topic.id} className="text-sm leading-relaxed">
               <Link
                 href={`/forum/${topic.id}`}
-                className="text-[rgb(var(--ledger-ink-rgb)/0.70)] transition hover:text-[var(--ledger-ink)]"
+                className="text-(--ledger-secondary) transition hover:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
               >
                 “{topic.title}”
                 <span className="text-(--ledger-secondary)">

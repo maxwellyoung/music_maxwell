@@ -35,11 +35,15 @@ export default function MinimalIndex({
   // falls back to the focused one instead of clearing its cover.
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const active = hovered ?? focused;
+  const hoveredRelease = releases.find((r) => r.slug === hovered);
+  const focusedRelease = releases.find((r) => r.slug === focused);
   const [externalPreview, setExternalPreview] =
     useState<LedgerExternalPreview | null>(null);
-  const activeRelease = releases.find((r) => r.slug === active);
-  const hasPreview = Boolean(activeRelease ?? externalPreview);
+  // Pointer intent first, then a marginalia cover, then the keyboard row.
+  const activeRelease =
+    hoveredRelease ?? (externalPreview ? undefined : focusedRelease);
+  const activeExternal = hoveredRelease ? null : externalPreview;
+  const hasPreview = Boolean(activeRelease ?? activeExternal);
   // The cover's exit fade needs something to fade: hold the last preview
   // while hasPreview is false instead of unmounting it on the same render.
   const [shown, setShown] = useState<{
@@ -48,9 +52,9 @@ export default function MinimalIndex({
   }>({ external: null });
   if (
     hasPreview &&
-    (shown.release !== activeRelease || shown.external !== externalPreview)
+    (shown.release !== activeRelease || shown.external !== activeExternal)
   ) {
-    setShown({ release: activeRelease, external: externalPreview });
+    setShown({ release: activeRelease, external: activeExternal });
   }
   const featured = releases[0];
   const recentReleases = releases.slice(0, 6);
@@ -109,7 +113,7 @@ export default function MinimalIndex({
               Recent releases
             </h2>
             <div
-              className="-mx-6 mt-4 overflow-x-auto px-6 pb-3 sm:-mx-12 sm:px-12"
+              className="-mx-6 mt-2.5 overflow-x-auto px-6 pt-1.5 pb-3 sm:-mx-12 sm:px-12"
               data-recent-sleeves
             >
               <ol className="flex w-max gap-3">
@@ -158,14 +162,21 @@ export default function MinimalIndex({
                   data-ledger-row
                   onMouseEnter={() => setHovered(release.slug)}
                   onMouseLeave={() => setHovered(null)}
-                  onFocus={() => setFocused(release.slug)}
+                  // Only keyboard focus holds a cover: a mouse press also
+                  // focuses the link, but the row shows no ink for it.
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible")) {
+                      setFocused(release.slug);
+                      setHovered(null);
+                    }
+                  }}
                   onBlur={() => setFocused(null)}
                   className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 hover:bg-(--ledger-ink) hover:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
                 >
                   <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:translate-x-3 group-focus-visible:translate-x-3">
                     {release.title}
                   </span>
-                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,transform] duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:-translate-x-3 group-hover:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
+                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,translate] duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:-translate-x-3 group-hover:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
                     {release.releaseType?.toLowerCase() ?? "release"} ·{" "}
                     {year(release.releaseDate)}
                   </span>
@@ -276,7 +287,9 @@ export default function MinimalIndex({
                 fill
                 sizes="28rem"
                 className="object-cover"
-                style={{ viewTransitionName: "release-cover" }}
+                style={
+                  hasPreview ? { viewTransitionName: "release-cover" } : undefined
+                }
               />
             </div>
           ) : shown.external ? (
