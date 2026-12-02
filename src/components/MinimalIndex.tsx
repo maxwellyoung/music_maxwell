@@ -137,6 +137,16 @@ export default function MinimalIndex({
                   >
                     <Link
                       href={`/r/${release.slug}`}
+                      // Chrome leaves a partly visible sleeve where it is on
+                      // focus; bring it fully in, ring and scroll padding too.
+                      onFocus={(event) => {
+                        if (event.currentTarget.matches(":focus-visible")) {
+                          event.currentTarget.scrollIntoView({
+                            block: "nearest",
+                            inline: "nearest",
+                          });
+                        }
+                      }}
                       className="group block focus-visible:ring-2 focus-visible:ring-(--ledger-ink) focus-visible:ring-offset-4 focus-visible:ring-offset-(--ledger-paper) focus-visible:outline-hidden"
                     >
                       <div className="relative aspect-square overflow-hidden bg-[rgb(var(--ledger-ink-rgb)/0.04)]">
