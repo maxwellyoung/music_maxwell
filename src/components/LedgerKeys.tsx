@@ -48,7 +48,23 @@ export default function LedgerKeys() {
         const current = rows.indexOf(
           document.activeElement as HTMLAnchorElement,
         );
-        const next = current + (event.key === "ArrowDown" ? 1 : -1);
+        if (
+          current === -1 &&
+          document.activeElement &&
+          document.activeElement !== document.body
+        ) {
+          return;
+        }
+        const onScreen = rows.findIndex((row) => {
+          const box = row.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= window.innerHeight;
+        });
+        const next =
+          current === -1
+            ? event.key === "ArrowDown" && onScreen !== -1
+              ? onScreen
+              : -1
+            : current + (event.key === "ArrowDown" ? 1 : -1);
         // Past either end of the list (or ↑ from outside it) the arrows
         // scroll the page as usual.
         if (next < 0 || next >= rows.length) return;

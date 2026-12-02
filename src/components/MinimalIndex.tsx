@@ -46,15 +46,27 @@ export default function MinimalIndex({
   const hasPreview = Boolean(activeRelease ?? activeExternal);
   // The cover's exit fade needs something to fade: hold the last preview
   // while hasPreview is false instead of unmounting it on the same render.
+  // `entry` counts openings so returning to the same row replays the blur-in.
   const [shown, setShown] = useState<{
     release?: ReleaseSummary;
     external: LedgerExternalPreview | null;
-  }>({ external: null });
+    open: boolean;
+    entry: number;
+  }>({ external: null, open: false, entry: 0 });
   if (
     hasPreview &&
-    (shown.release !== activeRelease || shown.external !== activeExternal)
+    (!shown.open ||
+      shown.release !== activeRelease ||
+      shown.external !== activeExternal)
   ) {
-    setShown({ release: activeRelease, external: activeExternal });
+    setShown({
+      release: activeRelease,
+      external: activeExternal,
+      open: true,
+      entry: shown.open ? shown.entry : shown.entry + 1,
+    });
+  } else if (!hasPreview && shown.open) {
+    setShown({ ...shown, open: false });
   }
   const featured = releases[0];
   const recentReleases = releases.slice(0, 6);
@@ -160,8 +172,17 @@ export default function MinimalIndex({
                 <Link
                   href={`/r/${release.slug}`}
                   data-ledger-row
+                  data-hovered={hovered === release.slug ? "" : undefined}
                   onMouseEnter={() => setHovered(release.slug)}
                   onMouseLeave={() => setHovered(null)}
+                  onPointerMove={(event) => {
+                    if (
+                      hovered !== release.slug &&
+                      (event.movementX !== 0 || event.movementY !== 0)
+                    ) {
+                      setHovered(release.slug);
+                    }
+                  }}
                   // Only keyboard focus holds a cover: a mouse press also
                   // focuses the link, but the row shows no ink for it.
                   onFocus={(event) => {
@@ -171,12 +192,12 @@ export default function MinimalIndex({
                     }
                   }}
                   onBlur={() => setFocused(null)}
-                  className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 hover:bg-(--ledger-ink) hover:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
+                  className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 data-hovered:bg-(--ledger-ink) data-hovered:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
                 >
-                  <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:translate-x-3 group-focus-visible:translate-x-3">
+                  <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:translate-x-3 group-focus-visible:translate-x-1.5 sm:group-focus-visible:translate-x-3">
                     {release.title}
                   </span>
-                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,translate] duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:-translate-x-3 group-hover:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
+                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,translate] duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:-translate-x-3 group-data-hovered:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-1.5 sm:group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
                     {release.releaseType?.toLowerCase() ?? "release"} ·{" "}
                     {year(release.releaseDate)}
                   </span>
@@ -270,7 +291,7 @@ export default function MinimalIndex({
           <LedgerSkyTower active={!hasPreview} />
         </div>
         <div
-          className={`absolute top-1/2 left-1/2 flex aspect-square w-[min(24rem,36vw)] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:w-[min(28rem,36vw)] ${
+          className={`absolute top-1/2 left-1/2 flex aspect-square w-[min(24rem,36vw,80svh)] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:w-[min(28rem,36vw,80svh)] ${
             hasPreview
               ? "scale-100 opacity-100 duration-250"
               : "scale-[0.985] opacity-0 duration-150"
@@ -278,7 +299,7 @@ export default function MinimalIndex({
         >
           {shown.release ? (
             <div
-              key={shown.release.slug}
+              key={`${shown.release.slug}-${shown.entry}`}
               className="cover-condense absolute inset-0"
             >
               <Image
@@ -294,7 +315,7 @@ export default function MinimalIndex({
             </div>
           ) : shown.external ? (
             <div
-              key={shown.external.key}
+              key={`${shown.external.key}-${shown.entry}`}
               className="cover-condense flex max-h-[20rem] max-w-[20rem] items-center justify-center"
             >
               <Image

@@ -53,7 +53,7 @@ export default function MinimalExcerpt({
           onClick={toggle}
           aria-pressed={playing}
           aria-label={`${playing ? "Pause" : "Play"} ${title ?? "audio"} excerpt`}
-          className="group relative after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] transition-transform duration-150 [transition-timing-function:var(--ease-out-strong)] focus-visible:ring-2 focus-visible:ring-(--ledger-ink) focus-visible:outline-hidden active:scale-[0.97]"
+          className="group relative after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] transition-transform duration-150 [transition-timing-function:var(--ease-out-strong)] focus-visible:ring-2 focus-visible:ring-(--ledger-ink) focus-visible:ring-offset-4 focus-visible:ring-offset-(--ledger-paper) focus-visible:outline-hidden active:scale-[0.97]"
         >
           <span
             key={playing ? "pause" : "play"}
