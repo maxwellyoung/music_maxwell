@@ -1,8 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 const KEYBOARD_NAVIGATION = new Set(["Tab", "ArrowDown", "ArrowUp"]);
+
+// The pointer's previous client position, page-wide. A window listener
+// records it after element handlers have run, so an item's handler compares
+// the current event against the one before it, even when that one landed
+// outside the item.
+let lastPointer: { x: number; y: number } | null = null;
+let tracking = false;
+function trackPointer() {
+  if (tracking) return;
+  tracking = true;
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      lastPointer = { x: event.clientX, y: event.clientY };
+    },
+    { passive: true },
+  );
+}
 
 // Which item the mouse is deliberately on, for ledger cover previews.
 // Only a pointer that has actually moved claims an item: a scroll under a
@@ -12,7 +30,8 @@ const KEYBOARD_NAVIGATION = new Set(["Tab", "ArrowDown", "ArrowUp"]);
 // outranks focus.
 export function usePointerIntent() {
   const [hovered, setHovered] = useState<string | null>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(trackPointer, []);
 
   useEffect(() => {
     if (hovered === null) return;
@@ -31,8 +50,7 @@ export function usePointerIntent() {
   const pointerProps = (id: string) => ({
     onPointerMove: (event: React.PointerEvent) => {
       if (event.pointerType === "touch") return;
-      const previous = last.current;
-      last.current = { x: event.clientX, y: event.clientY };
+      const previous = lastPointer;
       if (
         !previous ||
         (previous.x === event.clientX && previous.y === event.clientY)
