@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { usePointerIntent } from "~/hooks/usePointerIntent";
 import LedgerLightSwitch from "~/components/LedgerLightSwitch";
 import {
   type LedgerExternalPreview,
@@ -33,7 +34,7 @@ export default function MinimalIndex({
 }) {
   // Pointer and keyboard each hold their own row, so leaving a hovered row
   // falls back to the focused one instead of clearing its cover.
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [hovered, rowPointer] = usePointerIntent();
   const [focused, setFocused] = useState<string | null>(null);
   const hoveredRelease = releases.find((r) => r.slug === hovered);
   const focusedRelease = releases.find((r) => r.slug === focused);
@@ -125,7 +126,7 @@ export default function MinimalIndex({
               Recent releases
             </h2>
             <div
-              className="-mx-6 mt-2.5 overflow-x-auto px-6 pt-1.5 pb-3 sm:-mx-12 sm:px-12"
+              className="-mx-6 mt-2.5 scroll-px-6 overflow-x-auto px-6 pt-1.5 pb-3 sm:-mx-12 sm:scroll-px-12 sm:px-12"
               data-recent-sleeves
             >
               <ol className="flex w-max gap-3">
@@ -173,31 +174,21 @@ export default function MinimalIndex({
                   href={`/r/${release.slug}`}
                   data-ledger-row
                   data-hovered={hovered === release.slug ? "" : undefined}
-                  onMouseEnter={() => setHovered(release.slug)}
-                  onMouseLeave={() => setHovered(null)}
-                  onPointerMove={(event) => {
-                    if (
-                      hovered !== release.slug &&
-                      (event.movementX !== 0 || event.movementY !== 0)
-                    ) {
-                      setHovered(release.slug);
-                    }
-                  }}
+                  {...rowPointer(release.slug)}
                   // Only keyboard focus holds a cover: a mouse press also
                   // focuses the link, but the row shows no ink for it.
                   onFocus={(event) => {
                     if (event.currentTarget.matches(":focus-visible")) {
                       setFocused(release.slug);
-                      setHovered(null);
                     }
                   }}
                   onBlur={() => setFocused(null)}
                   className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 data-hovered:bg-(--ledger-ink) data-hovered:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
                 >
-                  <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:translate-x-3 group-focus-visible:translate-x-1.5 sm:group-focus-visible:translate-x-3">
+                  <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:translate-x-1.5 sm:group-data-hovered:translate-x-3 group-focus-visible:translate-x-1.5 sm:group-focus-visible:translate-x-3">
                     {release.title}
                   </span>
-                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,translate] duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:-translate-x-3 group-data-hovered:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-1.5 sm:group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
+                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,translate] duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:-translate-x-1.5 sm:group-data-hovered:-translate-x-3 group-data-hovered:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-1.5 sm:group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
                     {release.releaseType?.toLowerCase() ?? "release"} ·{" "}
                     {year(release.releaseDate)}
                   </span>

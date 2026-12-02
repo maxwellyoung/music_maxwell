@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLedgerPreview } from "~/components/LedgerPreviewContext";
+import { usePointerIntent } from "~/hooks/usePointerIntent";
 import type { CanonMarginItem } from "~/lib/canonFeed";
 
 export default function MarginCanonList({
@@ -15,9 +16,9 @@ export default function MarginCanonList({
 
   // Same rule as the discography: the pointer's item first, then the
   // keyboard's; a mouse click's focus holds nothing.
-  const [hovered, setHovered] = useState<CanonMarginItem | null>(null);
+  const [hovered, itemPointer] = usePointerIntent();
   const [focused, setFocused] = useState<CanonMarginItem | null>(null);
-  const previewItem = hovered ?? focused;
+  const previewItem = items.find((item) => item.id === hovered) ?? focused;
 
   useEffect(() => {
     const art = previewItem?.art;
@@ -64,23 +65,21 @@ export default function MarginCanonList({
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onMouseEnter={() => setHovered(item)}
-                    onMouseLeave={() => setHovered(null)}
+                    {...itemPointer(item.id)}
+                    data-hovered={hovered === item.id ? "" : undefined}
                     onFocus={(event) => {
                       if (event.currentTarget.matches(":focus-visible")) {
                         setFocused(item);
-                        setHovered(null);
                       }
                     }}
                     onBlur={() => setFocused(null)}
-                    className="text-(--ledger-secondary) transition hover:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
+                    className="text-(--ledger-secondary) transition data-hovered:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
                   >
                     {content}
                   </a>
                 ) : (
                   <span
-                    onMouseEnter={() => setHovered(item)}
-                    onMouseLeave={() => setHovered(null)}
+                    {...itemPointer(item.id)}
                     className="text-(--ledger-secondary)"
                   >
                     {content}
