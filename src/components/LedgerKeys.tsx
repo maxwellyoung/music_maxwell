@@ -39,9 +39,12 @@ export default function LedgerKeys() {
         pathname === "/" &&
         (event.key === "ArrowDown" || event.key === "ArrowUp")
       ) {
+        // Only the discography rows a reader can see: the phone sleeve
+        // strip is also an <ol> of links but is display:none on desktop,
+        // and focusing a hidden link fails silently.
         const rows = Array.from(
-          document.querySelectorAll<HTMLAnchorElement>("ol a"),
-        );
+          document.querySelectorAll<HTMLAnchorElement>("[data-ledger-row]"),
+        ).filter((row) => row.getClientRects().length > 0);
         if (rows.length === 0) return;
         event.preventDefault();
         const current = rows.indexOf(

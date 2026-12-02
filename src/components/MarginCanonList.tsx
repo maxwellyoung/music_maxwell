@@ -64,7 +64,7 @@ export default function MarginCanonList({
                     onMouseLeave={clearArt}
                     onFocus={() => showArt(item)}
                     onBlur={clearArt}
-                    className="text-[rgb(var(--ledger-ink-rgb)/0.70)] transition hover:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
+                    className="text-(--ledger-secondary) transition hover:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
                   >
                     {content}
                   </a>
@@ -72,7 +72,7 @@ export default function MarginCanonList({
                   <span
                     onMouseEnter={() => showArt(item)}
                     onMouseLeave={clearArt}
-                    className="text-[rgb(var(--ledger-ink-rgb)/0.70)]"
+                    className="text-(--ledger-secondary)"
                   >
                     {content}
                   </span>

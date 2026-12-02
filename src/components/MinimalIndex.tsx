@@ -31,11 +31,27 @@ export default function MinimalIndex({
   notesSlot?: React.ReactNode;
   canonSlot?: React.ReactNode;
 }) {
-  const [active, setActive] = useState<string | null>(null);
+  // Pointer and keyboard each hold their own row, so leaving a hovered row
+  // falls back to the focused one instead of clearing its cover.
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const active = hovered ?? focused;
   const [externalPreview, setExternalPreview] =
     useState<LedgerExternalPreview | null>(null);
   const activeRelease = releases.find((r) => r.slug === active);
   const hasPreview = Boolean(activeRelease ?? externalPreview);
+  // The cover's exit fade needs something to fade: hold the last preview
+  // while hasPreview is false instead of unmounting it on the same render.
+  const [shown, setShown] = useState<{
+    release?: ReleaseSummary;
+    external: LedgerExternalPreview | null;
+  }>({ external: null });
+  if (
+    hasPreview &&
+    (shown.release !== activeRelease || shown.external !== externalPreview)
+  ) {
+    setShown({ release: activeRelease, external: externalPreview });
+  }
   const featured = releases[0];
   const recentReleases = releases.slice(0, 6);
 
@@ -139,10 +155,11 @@ export default function MinimalIndex({
               >
                 <Link
                   href={`/r/${release.slug}`}
-                  onMouseEnter={() => setActive(release.slug)}
-                  onMouseLeave={() => setActive(null)}
-                  onFocus={() => setActive(release.slug)}
-                  onBlur={() => setActive(null)}
+                  data-ledger-row
+                  onMouseEnter={() => setHovered(release.slug)}
+                  onMouseLeave={() => setHovered(null)}
+                  onFocus={() => setFocused(release.slug)}
+                  onBlur={() => setFocused(null)}
                   className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 hover:bg-(--ledger-ink) hover:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
                 >
                   <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:translate-x-3 group-focus-visible:translate-x-3">
@@ -171,16 +188,14 @@ export default function MinimalIndex({
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 text-xs text-(--ledger-secondary)">
             <span className="tabular-nums">
               © 2026 Maxwell Young
-              <span className="hidden text-(--ledger-secondary) lg:inline">
-                {" "}
-                · ↑↓ browse · esc home ·{" "}
-                <Link
-                  href="/index-of-everything"
-                  className="transition hover:text-(--ledger-ink)"
-                >
-                  appendix
-                </Link>
-              </span>
+              <span className="hidden lg:inline"> · ↑↓ browse · esc home</span>
+              {" · "}
+              <Link
+                href="/index-of-everything"
+                className="transition hover:text-(--ledger-ink)"
+              >
+                appendix
+              </Link>
             </span>
             <span className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
               <Link
@@ -244,19 +259,19 @@ export default function MinimalIndex({
           <LedgerSkyTower active={!hasPreview} />
         </div>
         <div
-          className={`absolute top-1/2 left-1/2 flex h-[24rem] w-[24rem] max-w-[36vw] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:h-[28rem] xl:w-[28rem] ${
+          className={`absolute top-1/2 left-1/2 flex aspect-square w-[min(24rem,36vw)] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:w-[min(28rem,36vw)] ${
             hasPreview
               ? "scale-100 opacity-100 duration-250"
               : "scale-[0.985] opacity-0 duration-150"
           }`}
         >
-          {activeRelease ? (
+          {shown.release ? (
             <div
-              key={activeRelease.slug}
+              key={shown.release.slug}
               className="cover-condense absolute inset-0"
             >
               <Image
-                src={activeRelease.artwork}
+                src={shown.release.artwork}
                 alt=""
                 fill
                 sizes="28rem"
@@ -264,16 +279,16 @@ export default function MinimalIndex({
                 style={{ viewTransitionName: "release-cover" }}
               />
             </div>
-          ) : externalPreview ? (
+          ) : shown.external ? (
             <div
-              key={externalPreview.key}
+              key={shown.external.key}
               className="cover-condense flex max-h-[20rem] max-w-[20rem] items-center justify-center"
             >
               <Image
-                src={externalPreview.src}
+                src={shown.external.src}
                 alt=""
-                width={externalPreview.w}
-                height={externalPreview.h}
+                width={shown.external.w}
+                height={shown.external.h}
                 unoptimized
                 className="max-h-[20rem] w-auto max-w-full object-contain"
               />

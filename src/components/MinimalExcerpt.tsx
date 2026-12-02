@@ -53,22 +53,26 @@ export default function MinimalExcerpt({
           onClick={toggle}
           aria-pressed={playing}
           aria-label={`${playing ? "Pause" : "Play"} ${title ?? "audio"} excerpt`}
-          className="underline decoration-[rgb(var(--ledger-ink-rgb)/0.25)] underline-offset-4 transition-[text-decoration-color,transform] duration-150 [transition-timing-function:var(--ease-out-strong)] hover:decoration-(--ledger-ink) focus-visible:ring-2 focus-visible:ring-(--ledger-ink) focus-visible:outline-hidden active:scale-[0.97]"
+          className="group relative after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''] transition-transform duration-150 [transition-timing-function:var(--ease-out-strong)] focus-visible:ring-2 focus-visible:ring-(--ledger-ink) focus-visible:outline-hidden active:scale-[0.97]"
         >
           <span
             key={playing ? "pause" : "play"}
-            className="label-morph inline-block"
+            // Underline lives here: text-decoration never propagates into
+            // an inline-block child, so on the button it never painted.
+            className="label-morph inline-block underline decoration-[rgb(var(--ledger-ink-rgb)/0.25)] underline-offset-4 transition-[text-decoration-color] duration-150 group-hover:decoration-(--ledger-ink)"
           >
             {playing ? "❚❚ pause" : "▸ play excerpt"}
           </span>
         </button>
-        <span
-          className="text-(--ledger-secondary) tabular-nums"
-          aria-hidden="true"
-        >
-          {format(time)}
-          {duration ? ` / ${format(duration)}` : ""}
-        </span>
+        {(playing || time > 0 || Boolean(duration)) && (
+          <span
+            className="text-(--ledger-secondary) tabular-nums"
+            aria-hidden="true"
+          >
+            {format(time)}
+            {duration ? ` / ${format(duration)}` : ""}
+          </span>
+        )}
       </div>
       {error && (
         <p role="status" className="mt-3 text-sm text-(--ledger-secondary)">

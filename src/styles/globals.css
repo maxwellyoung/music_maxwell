@@ -471,8 +471,10 @@ html {
   background-color: var(--scrollbar-thumb-hover);
 }
 
-/* Ledger surfaces: paper by day, ink by night. */
-.ledger {
+/* Ledger surfaces: paper by day, ink by night. The body under a ledger page
+   takes the same tokens so overscroll and the browser chrome match the paper. */
+.ledger,
+body:has(.ledger) {
   --ledger-secondary: rgb(var(--ledger-ink-rgb) / 0.65);
   --ledger-paper: #fafaf7;
   --ledger-ink: #111111;
@@ -481,7 +483,8 @@ html {
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-ledger="light"]) .ledger {
+  :root:not([data-ledger="light"]) .ledger,
+  :root:not([data-ledger="light"]) body:has(.ledger) {
     --ledger-paper: #0d0d0e;
     --ledger-ink: #e7e7e4;
     --ledger-ink-rgb: 231 231 228;
@@ -490,11 +493,26 @@ html {
 }
 
 /* Explicit choice from the ◐ switch outranks the system scheme. */
-:root[data-ledger="dark"] .ledger {
+:root[data-ledger="dark"] .ledger,
+:root[data-ledger="dark"] body:has(.ledger) {
   --ledger-paper: #0d0d0e;
   --ledger-ink: #e7e7e4;
   --ledger-ink-rgb: 231 231 228;
   --ledger-paper-rgb: 13 13 14;
+}
+
+body:has(.ledger) {
+  background: var(--ledger-paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ledger="light"]):has(.ledger) {
+    color-scheme: dark;
+  }
+}
+
+:root[data-ledger="dark"]:has(.ledger) {
+  color-scheme: dark;
 }
 
 /* Ledger typography: selection in ink, balanced headings, calm prose. */
@@ -624,13 +642,15 @@ html {
 
 /* Golden hour: 17:00-20:00 local, the paper warms. Light schemes only. */
 @media (prefers-color-scheme: light) {
-  :root[data-hour="golden"]:not([data-ledger="dark"]) .ledger {
+  :root[data-hour="golden"]:not([data-ledger="dark"]) .ledger,
+  :root[data-hour="golden"]:not([data-ledger="dark"]) body:has(.ledger) {
     --ledger-paper: #faf3ea;
     --ledger-paper-rgb: 250 243 234;
   }
 }
 
-:root[data-hour="golden"][data-ledger="light"] .ledger {
+:root[data-hour="golden"][data-ledger="light"] .ledger,
+:root[data-hour="golden"][data-ledger="light"] body:has(.ledger) {
   --ledger-paper: #faf3ea;
   --ledger-paper-rgb: 250 243 234;
 }

@@ -25,7 +25,7 @@ export default function LedgerLightSwitch() {
       onClick={toggle}
       aria-label="Toggle ink mode"
       title="Ink mode"
-      className="ledger-switch inline-block transition-[color,transform] duration-300 [transition-timing-function:var(--ease-in-out-strong)] hover:text-(--ledger-ink) active:scale-90"
+      className="ledger-switch relative inline-block after:absolute after:-inset-3.5 after:content-[''] transition-[color,transform] duration-300 [transition-timing-function:var(--ease-in-out-strong)] hover:text-(--ledger-ink) active:scale-90"
     >
       ◐
     </button>
