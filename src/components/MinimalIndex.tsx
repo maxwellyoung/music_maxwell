@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { usePointerIntent } from "~/hooks/usePointerIntent";
 import LedgerLightSwitch from "~/components/LedgerLightSwitch";
 import {
   type LedgerExternalPreview,
@@ -31,11 +32,43 @@ export default function MinimalIndex({
   notesSlot?: React.ReactNode;
   canonSlot?: React.ReactNode;
 }) {
-  const [active, setActive] = useState<string | null>(null);
+  // Pointer and keyboard each hold their own row, so leaving a hovered row
+  // falls back to the focused one instead of clearing its cover.
+  const [hovered, rowPointer] = usePointerIntent();
+  const [focused, setFocused] = useState<string | null>(null);
+  const hoveredRelease = releases.find((r) => r.slug === hovered);
+  const focusedRelease = releases.find((r) => r.slug === focused);
   const [externalPreview, setExternalPreview] =
     useState<LedgerExternalPreview | null>(null);
-  const activeRelease = releases.find((r) => r.slug === active);
-  const hasPreview = Boolean(activeRelease ?? externalPreview);
+  // Pointer intent first, then a marginalia cover, then the keyboard row.
+  const activeRelease =
+    hoveredRelease ?? (externalPreview ? undefined : focusedRelease);
+  const activeExternal = hoveredRelease ? null : externalPreview;
+  const hasPreview = Boolean(activeRelease ?? activeExternal);
+  // The cover's exit fade needs something to fade: hold the last preview
+  // while hasPreview is false instead of unmounting it on the same render.
+  // `entry` counts openings so returning to the same row replays the blur-in.
+  const [shown, setShown] = useState<{
+    release?: ReleaseSummary;
+    external: LedgerExternalPreview | null;
+    open: boolean;
+    entry: number;
+  }>({ external: null, open: false, entry: 0 });
+  if (
+    hasPreview &&
+    (!shown.open ||
+      shown.release !== activeRelease ||
+      shown.external !== activeExternal)
+  ) {
+    setShown({
+      release: activeRelease,
+      external: activeExternal,
+      open: true,
+      entry: shown.open ? shown.entry : shown.entry + 1,
+    });
+  } else if (!hasPreview && shown.open) {
+    setShown({ ...shown, open: false });
+  }
   const featured = releases[0];
   const recentReleases = releases.slice(0, 6);
 
@@ -93,7 +126,7 @@ export default function MinimalIndex({
               Recent releases
             </h2>
             <div
-              className="-mx-6 mt-4 overflow-x-auto px-6 pb-3 sm:-mx-12 sm:px-12"
+              className="-mx-6 mt-2.5 scroll-px-6 overflow-x-auto px-6 pt-1.5 pb-3 sm:-mx-12 sm:scroll-px-12 sm:px-12"
               data-recent-sleeves
             >
               <ol className="flex w-max gap-3">
@@ -104,6 +137,16 @@ export default function MinimalIndex({
                   >
                     <Link
                       href={`/r/${release.slug}`}
+                      // Chrome leaves a partly visible sleeve where it is on
+                      // focus; bring it fully in, ring and scroll padding too.
+                      onFocus={(event) => {
+                        if (event.currentTarget.matches(":focus-visible")) {
+                          event.currentTarget.scrollIntoView({
+                            block: "nearest",
+                            inline: "nearest",
+                          });
+                        }
+                      }}
                       className="group block focus-visible:ring-2 focus-visible:ring-(--ledger-ink) focus-visible:ring-offset-4 focus-visible:ring-offset-(--ledger-paper) focus-visible:outline-hidden"
                     >
                       <div className="relative aspect-square overflow-hidden bg-[rgb(var(--ledger-ink-rgb)/0.04)]">
@@ -139,16 +182,23 @@ export default function MinimalIndex({
               >
                 <Link
                   href={`/r/${release.slug}`}
-                  onMouseEnter={() => setActive(release.slug)}
-                  onMouseLeave={() => setActive(null)}
-                  onFocus={() => setActive(release.slug)}
-                  onBlur={() => setActive(null)}
-                  className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 hover:bg-(--ledger-ink) hover:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
+                  data-ledger-row
+                  data-hovered={hovered === release.slug ? "" : undefined}
+                  {...rowPointer(release.slug)}
+                  // Only keyboard focus holds a cover: a mouse press also
+                  // focuses the link, but the row shows no ink for it.
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible")) {
+                      setFocused(release.slug);
+                    }
+                  }}
+                  onBlur={() => setFocused(null)}
+                  className="group flex items-baseline justify-between gap-6 border-b border-[rgb(var(--ledger-ink-rgb)/0.10)] py-3 text-sm transition-colors duration-150 data-hovered:bg-(--ledger-ink) data-hovered:text-(--ledger-paper) focus-visible:bg-(--ledger-ink) focus-visible:text-(--ledger-paper) focus-visible:outline-hidden"
                 >
-                  <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:translate-x-3 group-focus-visible:translate-x-3">
+                  <span className="font-medium transition-transform duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:translate-x-1.5 sm:group-data-hovered:translate-x-3 group-focus-visible:translate-x-1.5 sm:group-focus-visible:translate-x-3">
                     {release.title}
                   </span>
-                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,transform] duration-200 [transition-timing-function:var(--ease-out-strong)] group-hover:-translate-x-3 group-hover:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
+                  <span className="shrink-0 text-(--ledger-secondary) tabular-nums transition-[color,translate] duration-200 [transition-timing-function:var(--ease-out-strong)] group-data-hovered:-translate-x-1.5 sm:group-data-hovered:-translate-x-3 group-data-hovered:text-[rgb(var(--ledger-paper-rgb)/0.60)] group-focus-visible:-translate-x-1.5 sm:group-focus-visible:-translate-x-3 group-focus-visible:text-[rgb(var(--ledger-paper-rgb)/0.60)]">
                     {release.releaseType?.toLowerCase() ?? "release"} ·{" "}
                     {year(release.releaseDate)}
                   </span>
@@ -171,16 +221,14 @@ export default function MinimalIndex({
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 text-xs text-(--ledger-secondary)">
             <span className="tabular-nums">
               © 2026 Maxwell Young
-              <span className="hidden text-(--ledger-secondary) lg:inline">
-                {" "}
-                · ↑↓ browse · esc home ·{" "}
-                <Link
-                  href="/index-of-everything"
-                  className="transition hover:text-(--ledger-ink)"
-                >
-                  appendix
-                </Link>
-              </span>
+              <span className="hidden lg:inline"> · ↑↓ browse · esc home</span>
+              {" · "}
+              <Link
+                href="/index-of-everything"
+                className="transition hover:text-(--ledger-ink)"
+              >
+                appendix
+              </Link>
             </span>
             <span className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
               <Link
@@ -244,38 +292,40 @@ export default function MinimalIndex({
           <LedgerSkyTower active={!hasPreview} />
         </div>
         <div
-          className={`absolute top-1/2 left-1/2 flex h-[24rem] w-[24rem] max-w-[36vw] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:h-[28rem] xl:w-[28rem] ${
+          className={`absolute top-1/2 left-1/2 flex aspect-square w-[min(24rem,36vw,80svh)] -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-[opacity,scale] [transition-timing-function:var(--ease-out-strong)] xl:w-[min(28rem,36vw,80svh)] ${
             hasPreview
               ? "scale-100 opacity-100 duration-250"
               : "scale-[0.985] opacity-0 duration-150"
           }`}
         >
-          {activeRelease ? (
+          {shown.release ? (
             <div
-              key={activeRelease.slug}
+              key={`${shown.release.slug}-${shown.entry}`}
               className="cover-condense absolute inset-0"
             >
               <Image
-                src={activeRelease.artwork}
+                src={shown.release.artwork}
                 alt=""
                 fill
                 sizes="28rem"
                 className="object-cover"
-                style={{ viewTransitionName: "release-cover" }}
+                style={
+                  hasPreview ? { viewTransitionName: "release-cover" } : undefined
+                }
               />
             </div>
-          ) : externalPreview ? (
+          ) : shown.external ? (
             <div
-              key={externalPreview.key}
-              className="cover-condense flex max-h-[20rem] max-w-[20rem] items-center justify-center"
+              key={`${shown.external.key}-${shown.entry}`}
+              className="cover-condense flex max-h-[min(20rem,80svh)] max-w-[20rem] items-center justify-center"
             >
               <Image
-                src={externalPreview.src}
+                src={shown.external.src}
                 alt=""
-                width={externalPreview.w}
-                height={externalPreview.h}
+                width={shown.external.w}
+                height={shown.external.h}
                 unoptimized
-                className="max-h-[20rem] w-auto max-w-full object-contain"
+                className="max-h-[min(20rem,80svh)] w-auto max-w-full object-contain"
               />
             </div>
           ) : null}

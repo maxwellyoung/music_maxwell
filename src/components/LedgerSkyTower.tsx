@@ -169,6 +169,8 @@ export default function LedgerSkyTower({
 
   useEffect(() => {
     activeRef.current = active;
+    const canvas = mountRef.current?.querySelector("canvas");
+    if (canvas) canvas.style.pointerEvents = active ? "auto" : "none";
     syncRef.current?.();
   }, [active]);
 
@@ -323,7 +325,7 @@ export default function LedgerSkyTower({
       let dragging = false;
       let lastX = 0;
       const canvas = renderer.domElement;
-      canvas.style.pointerEvents = "auto";
+      canvas.style.pointerEvents = activeRef.current ? "auto" : "none";
       canvas.style.cursor = "grab";
       canvas.style.touchAction = "pan-y";
       const onDown = (event: PointerEvent) => {

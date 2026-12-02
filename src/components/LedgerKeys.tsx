@@ -15,6 +15,9 @@ export default function LedgerKeys() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // Shift+arrows keep the browser's own meaning (selection, scrolling).
+      // "/" is left alone: on some layouts it needs Shift.
+      if (event.shiftKey && event.key.startsWith("Arrow")) return;
       const target = event.target as HTMLElement | null;
       const typing =
         target &&
@@ -39,18 +42,40 @@ export default function LedgerKeys() {
         pathname === "/" &&
         (event.key === "ArrowDown" || event.key === "ArrowUp")
       ) {
+        // Only the discography rows a reader can see: the phone sleeve
+        // strip is also an <ol> of links but is display:none on desktop,
+        // and focusing a hidden link fails silently.
         const rows = Array.from(
-          document.querySelectorAll<HTMLAnchorElement>("ol a"),
-        );
-        if (rows.length === 0) return;
-        event.preventDefault();
+          document.querySelectorAll<HTMLAnchorElement>("[data-ledger-row]"),
+        ).filter((row) => row.getClientRects().length > 0);
         const current = rows.indexOf(
           document.activeElement as HTMLAnchorElement,
         );
+        // Arrows on another control (a footer link, the play button) keep
+        // their normal meaning; from the page itself or a landmark such as
+        // the skip link's <main>, ↓ enters the list.
+        if (
+          current === -1 &&
+          document.activeElement?.matches(
+            "a[href], button, input, select, textarea, summary, [role=button], [role=link]",
+          )
+        ) {
+          return;
+        }
+        const onScreen = rows.findIndex((row) => {
+          const box = row.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= window.innerHeight;
+        });
         const next =
-          event.key === "ArrowDown"
-            ? Math.min(current + 1, rows.length - 1)
-            : Math.max(current - 1, 0);
+          current === -1
+            ? event.key === "ArrowDown" && onScreen !== -1
+              ? onScreen
+              : -1
+            : current + (event.key === "ArrowDown" ? 1 : -1);
+        // Past either end of the list (or ↑ from outside it) the arrows
+        // scroll the page as usual.
+        if (next < 0 || next >= rows.length) return;
+        event.preventDefault();
         rows[next]?.focus();
         return;
       }

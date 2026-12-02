@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useLedgerPreview } from "~/components/LedgerPreviewContext";
+import { usePointerIntent } from "~/hooks/usePointerIntent";
 import type { CanonMarginItem } from "~/lib/canonFeed";
 
 export default function MarginCanonList({
@@ -12,17 +14,25 @@ export default function MarginCanonList({
 }) {
   const setPreview = useLedgerPreview();
 
-  const showArt = (item: CanonMarginItem) => {
-    if (!item.art) return;
-    setPreview({
-      key: item.id,
-      src: item.art.url,
-      w: item.art.w,
-      h: item.art.h,
-    });
-  };
+  // Same rule as the discography: the pointer's item first, then the
+  // keyboard's; a mouse click's focus holds nothing.
+  const [hovered, itemPointer] = usePointerIntent();
+  const [focused, setFocused] = useState<CanonMarginItem | null>(null);
+  // An item without art under the pointer leaves the focused item's art up.
+  const previewItem =
+    items.find((item) => item.id === hovered && item.art) ?? focused;
 
-  const clearArt = () => setPreview(null);
+  useEffect(() => {
+    const art = previewItem?.art;
+    setPreview(
+      art && previewItem
+        ? { key: previewItem.id, src: art.url, w: art.w, h: art.h }
+        : null,
+    );
+  }, [previewItem, setPreview]);
+
+  // Leaving the page (or new feed items) must not strand a cover over the tower.
+  useEffect(() => () => setPreview(null), [setPreview]);
 
   return (
     <section
@@ -60,19 +70,22 @@ export default function MarginCanonList({
                     href={item.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onMouseEnter={() => showArt(item)}
-                    onMouseLeave={clearArt}
-                    onFocus={() => showArt(item)}
-                    onBlur={clearArt}
-                    className="text-[rgb(var(--ledger-ink-rgb)/0.70)] transition hover:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
+                    {...itemPointer(item.id)}
+                    data-hovered={hovered === item.id ? "" : undefined}
+                    onFocus={(event) => {
+                      if (event.currentTarget.matches(":focus-visible")) {
+                        setFocused(item);
+                      }
+                    }}
+                    onBlur={() => setFocused(null)}
+                    className="text-(--ledger-secondary) transition data-hovered:text-(--ledger-ink) focus-visible:text-(--ledger-ink) focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-hidden"
                   >
                     {content}
                   </a>
                 ) : (
                   <span
-                    onMouseEnter={() => showArt(item)}
-                    onMouseLeave={clearArt}
-                    className="text-[rgb(var(--ledger-ink-rgb)/0.70)]"
+                    {...itemPointer(item.id)}
+                    className="text-(--ledger-secondary)"
                   >
                     {content}
                   </span>
