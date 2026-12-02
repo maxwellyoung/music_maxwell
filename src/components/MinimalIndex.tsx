@@ -317,7 +317,7 @@ export default function MinimalIndex({
           ) : shown.external ? (
             <div
               key={`${shown.external.key}-${shown.entry}`}
-              className="cover-condense flex max-h-[20rem] max-w-[20rem] items-center justify-center"
+              className="cover-condense flex max-h-[min(20rem,80svh)] max-w-[20rem] items-center justify-center"
             >
               <Image
                 src={shown.external.src}
@@ -325,7 +325,7 @@ export default function MinimalIndex({
                 width={shown.external.w}
                 height={shown.external.h}
                 unoptimized
-                className="max-h-[20rem] w-auto max-w-full object-contain"
+                className="max-h-[min(20rem,80svh)] w-auto max-w-full object-contain"
               />
             </div>
           ) : null}

@@ -15,6 +15,9 @@ export default function LedgerKeys() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
+      // Shift+arrows keep the browser's own meaning (selection, scrolling).
+      // "/" is left alone: on some layouts it needs Shift.
+      if (event.shiftKey && event.key.startsWith("Arrow")) return;
       const target = event.target as HTMLElement | null;
       const typing =
         target &&
@@ -48,10 +51,14 @@ export default function LedgerKeys() {
         const current = rows.indexOf(
           document.activeElement as HTMLAnchorElement,
         );
+        // Arrows on another control (a footer link, the play button) keep
+        // their normal meaning; from the page itself or a landmark such as
+        // the skip link's <main>, ↓ enters the list.
         if (
           current === -1 &&
-          document.activeElement &&
-          document.activeElement !== document.body
+          document.activeElement?.matches(
+            "a[href], button, input, select, textarea, summary, [role=button], [role=link]",
+          )
         ) {
           return;
         }

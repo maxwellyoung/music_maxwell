@@ -18,7 +18,9 @@ export default function MarginCanonList({
   // keyboard's; a mouse click's focus holds nothing.
   const [hovered, itemPointer] = usePointerIntent();
   const [focused, setFocused] = useState<CanonMarginItem | null>(null);
-  const previewItem = items.find((item) => item.id === hovered) ?? focused;
+  // An item without art under the pointer leaves the focused item's art up.
+  const previewItem =
+    items.find((item) => item.id === hovered && item.art) ?? focused;
 
   useEffect(() => {
     const art = previewItem?.art;
@@ -28,6 +30,9 @@ export default function MarginCanonList({
         : null,
     );
   }, [previewItem, setPreview]);
+
+  // Leaving the page (or new feed items) must not strand a cover over the tower.
+  useEffect(() => () => setPreview(null), [setPreview]);
 
   return (
     <section
